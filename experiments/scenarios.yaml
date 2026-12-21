@@ -1,0 +1,27 @@
+# =============================================================
+# Scénarios expérimentaux du projet IoT (membre 3)
+# Toutes les durées sont en secondes, les délais en ms.
+# =============================================================
+
+# Paramètres communs à toutes les exécutions
+defaults:
+  warmup_s: 10            # échauffement, non mesuré
+  duration_s: 60          # fenêtre de mesure
+  repetitions: 10         # répétitions par (architecture, scénario)
+  seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]   # seed = numéro de répétition
+  qos: 1
+  message_rate_hz: 1      # 1 message / seconde / appareil
+  max_queue: 2000         # taille max de la file du lien (au-delà : perte)
+
+architectures: [cloud_only, edge_only, hybrid]
+
+# Réseau "normal" : 20 ms, 0 % perte, 1 Mbps
+scenarios:
+  S1: {name: Baseline,          devices: 10,  delay_ms: 20,  loss: 0.00, bandwidth_kbps: 1000, outage: null}
+  S2: {name: Medium,            devices: 50,  delay_ms: 20,  loss: 0.00, bandwidth_kbps: 1000, outage: null}
+  S3: {name: Large,             devices: 100, delay_ms: 20,  loss: 0.00, bandwidth_kbps: 1000, outage: null}
+  S4: {name: High latency,      devices: 100, delay_ms: 200, loss: 0.00, bandwidth_kbps: 1000, outage: null}
+  S5: {name: Message loss,      devices: 100, delay_ms: 20,  loss: 0.05, bandwidth_kbps: 1000, outage: null}
+  S6: {name: Limited bandwidth, devices: 100, delay_ms: 20,  loss: 0.00, bandwidth_kbps: 64,   outage: null}
+  # outage = [début, fin] en secondes après le début de la fenêtre de mesure
+  S7: {name: Disconnection,     devices: 100, delay_ms: 20,  loss: 0.00, bandwidth_kbps: 1000, outage: [20, 50]}
