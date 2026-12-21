@@ -84,11 +84,12 @@ class NetworkLink:
 # 2) Le service MQTT autour du modèle
 # ---------------------------------------------------------------------------
 class NetworkSimulator:
-    def __init__(self, cfg, run_id, log_path, broker, port, t0):
+    def __init__(self, cfg, run_id, log_path, broker, port, t0, t_stop=None):
         sc = cfg["scenario"]
         d = cfg["defaults"]
         self.t_measure_start = t0 + d["warmup_s"]
         self.t_end = self.t_measure_start + d["duration_s"]
+        self.t_stop = t_stop or self.t_end + 5      # + quelques s pour vider la file
         self.qos = d["qos"]
         self.run_id = run_id
         self.link = NetworkLink(sc["delay_ms"], sc["loss"], sc["bandwidth_kbps"],
@@ -168,14 +169,14 @@ class NetworkSimulator:
             self.log_file.flush()
 
     # --- Boucle principale -------------------------------------------------
-    def run(self, extra_s=5):
-        # Un arrêt par le runner (SIGTERM) termine proprement et sauve le CSV
-        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
+    def run(self):
+        # Un SIGTERM demande simplement l'arrêt : le CSV est fermé proprement
+        signal.signal(signal.SIGTERM, lambda *_: setattr(self, "running", False))
         self.client.loop_start()
         worker = threading.Thread(target=self.delivery_loop, daemon=True)
         worker.start()
         try:
-            while time.time() < self.t_end + extra_s:   # + quelques s pour vider la file
+            while self.running and time.time() < self.t_stop:
                 self.publish_status(time.time())
                 time.sleep(0.1)
         except KeyboardInterrupt:
@@ -206,12 +207,13 @@ def main():
     p.add_argument("--port", type=int, default=1883)
     p.add_argument("--t0", type=float, default=None,
                    help="instant de départ commun (time.time()) donné par le runner")
+    p.add_argument("--t-stop", type=float, default=None, help="heure d'arrêt (runner)")
     a = p.parse_args()
 
     cfg = load_config(a.config, a.scenario, a.seed)
     t0 = a.t0 if a.t0 is not None else time.time()
     log_path = os.path.join(a.log_dir, f"{a.run_id}_network.csv")
-    NetworkSimulator(cfg, a.run_id, log_path, a.broker, a.port, t0).run()
+    NetworkSimulator(cfg, a.run_id, log_path, a.broker, a.port, t0, a.t_stop).run()
 
 
 if __name__ == "__main__":
