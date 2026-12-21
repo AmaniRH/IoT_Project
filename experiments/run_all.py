@@ -28,6 +28,7 @@ Les appareils arrêtent d'envoyer à --t-end ; chaque composant QUITTE SEUL
 import argparse
 import csv
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -182,6 +183,10 @@ def main():
     a = p.parse_args()
 
     os.chdir(ROOT)
+    try:
+        socket.create_connection((a.broker, 1883), timeout=3).close()
+    except OSError:
+        sys.exit(f"ERREUR : aucun broker MQTT sur {a.broker}:1883. Lancez Mosquitto d'abord.")
     cfg = load_config(a.config, a.quick)
     d = cfg["defaults"]
     archs = a.architectures or cfg["architectures"]

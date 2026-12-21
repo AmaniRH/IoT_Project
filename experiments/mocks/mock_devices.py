@@ -22,8 +22,8 @@ seq = 0
 try:
     while time.time() < a.t0:
         time.sleep(0.01)
-    while time.time() < a.t_end:
-        tick = time.time()
+    while a.t0 + seq < a.t_end:
+        tick = a.t0 + seq                      # exactement 1 message/s/appareil
         for d in sorted(ids, key=offsets.get):
             target = tick + offsets[d]
             while time.time() < target:
